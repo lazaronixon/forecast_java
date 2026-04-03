@@ -6,6 +6,7 @@ import io.github.mbenincasa.javaopenweathermapclient.dto.response.CurrentWeather
 import io.github.mbenincasa.javaopenweathermapclient.exception.OpenWeatherMapException;
 import io.github.mbenincasa.javarestclient.exception.RestClientException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,6 +16,7 @@ public class ForecastsController {
     private String openWeatherApiKey;
 
     @GetMapping("/forecasts/{zipCode}")
+    @Cacheable(value = "forecasts", cacheManager = "shortLivedCacheManager")
     public Forecast show(@PathVariable String zipCode) throws RestClientException {
         return buildForecastFrom(fetchCurrentWeather(zipCode));
     }
