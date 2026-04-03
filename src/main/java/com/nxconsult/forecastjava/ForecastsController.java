@@ -1,13 +1,38 @@
 package com.nxconsult.forecastjava;
 
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RestController;
+import io.github.mbenincasa.javaopenweathermapclient.client.DefaultOpenWeatherMapClient;
+import io.github.mbenincasa.javaopenweathermapclient.client.OpenWeatherMapClient;
+import io.github.mbenincasa.javaopenweathermapclient.dto.response.CurrentWeatherDTO;
+import io.github.mbenincasa.javaopenweathermapclient.exception.OpenWeatherMapException;
+import io.github.mbenincasa.javarestclient.exception.RestClientException;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 public class ForecastsController {
+    @Value("${app.openWeatherApiKey}")
+    private String openWeatherApiKey;
+
     @GetMapping("/forecasts/{zipCode}")
-    Forecast show(@PathVariable String zipCode) {
-        return new Forecast(zipCode, 70., 65., 75.);
+    public Forecast show(@PathVariable String zipCode) throws RestClientException {
+        return buildForecastFrom(fetchCurrentWeather(zipCode));
+    }
+
+    @ExceptionHandler(OpenWeatherMapException.class)
+    private ResponseEntity<Void> OpenWeatherMapExceptionHandler(OpenWeatherMapException ex) {
+        return ResponseEntity.notFound().build();
+    }
+
+    private Forecast buildForecastFrom(CurrentWeatherDTO weather) {
+        return new Forecast(weather.getMain().getTemp(), weather.getMain().getTempMin(), weather.getMain().getTempMax());
+    }
+
+    private CurrentWeatherDTO fetchCurrentWeather(String zipCode) throws RestClientException {
+        return openWeatherClient().currentWeather().zipCode(zipCode, "us").response();
+    }
+
+    private OpenWeatherMapClient openWeatherClient() {
+        return new DefaultOpenWeatherMapClient(openWeatherApiKey);
     }
 }
